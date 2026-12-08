@@ -1,0 +1,16 @@
+# Inquiry database: visitors' names, emails and phone numbers
+private/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+
+# Local working files, not part of the website
+_previous-demo/
+AI-PHOTO-PROMPTS.md
+.claude/
+
+# System and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+node_modules/
