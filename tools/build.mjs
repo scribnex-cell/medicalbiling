@@ -506,6 +506,7 @@ const planSection = `<section class="section" id="plan">
             <label class="field"><span>Work email *</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
             <label class="field"><span>Practice / organization *</span><input name="organization" autocomplete="organization" maxlength="160" required></label>
             <label class="field"><span>Phone <em>(optional)</em></span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+            <div aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
             <label class="field full"><span>Anything else I should know? <em>(optional)</em></span><textarea name="message" rows="4" maxlength="3000" placeholder="Your current workflow, software you use, or where you need help most."></textarea></label>
           </div>
           <p class="fineprint">${ic("lock")} ${e(C.privacyNotice)}</p>

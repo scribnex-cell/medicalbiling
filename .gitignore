@@ -14,3 +14,8 @@ AI-PHOTO-PROMPTS.md
 Thumbs.db
 desktop.ini
 node_modules/
+
+# Secrets and local Vercel files: keys go in Vercel's settings, never in this public repo
+.env
+.env.*
+.vercel/

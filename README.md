@@ -37,16 +37,33 @@ The PNGs have transparent backgrounds. Use the SVGs for print, since they stay s
 
 ## Receive inquiries
 
-The plan builder sends inquiries to `POST /api/inquiries`. The server validates them against the ids in `content.mjs` and saves them in SQLite. To read them, run `node server.mjs inbox`. If the site is hosted as plain static files without this server, the form falls back to opening the visitor's email app with the plan details addressed to the business email.
+The plan builder sends each request to `POST /api/inquiries`.
 
-## Deploy
+**On Vercel (the live site):** `api/inquiries.js` validates the request against the ids in `content.mjs` and saves it as a row in the Supabase table `service_plan_requests`. It then emails it to two inboxes (`CLIENT_EMAIL` and `ZOHO_EMAIL`), with Reply-To set to the visitor, and sends the visitor a confirmation. A hidden `website` field catches spam bots. If the form isn't configured, or both saving and email fail, it answers 503 and the page opens the visitor's email app with the plan details addressed to the business email.
 
-Run `node server.mjs` as a persistent Node.js service behind an HTTPS reverse proxy that forwards the original Host header.
+To read requests, open the Supabase dashboard: Table Editor > `service_plan_requests`.
 
-| Setting | Purpose |
+**Locally:** `node server.mjs` handles the same form and saves requests in SQLite instead. To read them, run `node server.mjs inbox`.
+
+## Deploy on Vercel
+
+1. **Supabase:** create a project, open SQL Editor, paste `supabase/schema.sql` and run it. It creates the table and locks it so only the server function can read or write it.
+2. **Vercel:** import this GitHub repo with Root Directory `./` and Application Preset "Other". `vercel.json` builds the pages (`node tools/build.mjs`) and serves the `site` folder. `api/inquiries.js` becomes the form endpoint.
+3. **Environment variables** (Project Settings > Environment Variables). Never put these in the repo:
+
+| Variable | Value |
 |---|---|
-| HOST | Defaults to 127.0.0.1. Set to 0.0.0.0 for a host that routes traffic to a container. |
-| PORT | Listening port. Defaults to 4327. |
-| DATA_DIR | Directory for the SQLite database. Defaults to `private` beside the server. Use a persistent volume outside the public site folder. |
+| `SUPABASE_URL` | Supabase > Project Settings > API > Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase > Project Settings > API Keys > `service_role` / secret key. Server-side only. |
+| `ZOHO_EMAIL` | The sending mailbox: `info@muhammadanss.com` |
+| `ZOHO_APP_PASSWORD` | Zoho Mail > My Account > Security > App Passwords |
+| `CLIENT_EMAIL` | The second inbox that gets a copy of every request |
+| `SMTP_HOST` | Optional. Defaults to `smtp.zoho.com`. Use the host in Zoho Mail's SMTP settings, for example `smtp.zoho.in` or `smtp.zoho.eu` for those data centres. |
+| `SMTP_PORT` | Optional. Defaults to `587`. Use `465` for SSL. |
+
+4. Redeploy after adding or changing variables; they only reach new deployments.
+5. **Check:** open `https://<your-domain>/api/inquiries` in a browser. It should show `{"error":"Use the website form to send a request."}`. Then send a test plan from the site.
+
+The local server (`node server.mjs`) also supports `HOST`, `PORT` and `DATA_DIR`, the folder for its SQLite database, which defaults to `private`.
 
 The practice photos are illustrative and are labelled as such on the site.

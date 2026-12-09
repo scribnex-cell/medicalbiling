@@ -4,7 +4,7 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const EMAIL = "scribnex@gmail.com";
+  const EMAIL = "info@muhammadanss.com"; // keep in step with site.email in content.mjs
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -385,7 +385,7 @@
       const f = planner.elements;
       const data = {
         name: f.name.value.trim(), email: f.email.value.trim(), organization: f.organization.value.trim(),
-        phone: f.phone.value.trim(), message: f.message.value.trim(),
+        phone: f.phone.value.trim(), message: f.message.value.trim(), website: f.website?.value || "",
         practices: $$('input[name="practice"]:checked', planner).map(i => i.value),
         services: [...plan],
         collections: labelsFor("collections")[0] || "", providers: labelsFor("providers")[0] || "",
@@ -404,7 +404,7 @@
         const res = await fetch("/api/inquiries", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, token }) });
         const body = await res.json().catch(() => ({}));
         if (res.ok && body.reference) { finish(body.reference, false); }
-        else if ([404, 405, 501].includes(res.status) || !res.headers.get("content-type")?.includes("json")) { mailto(); }
+        else if ([404, 405, 501, 503].includes(res.status) || !res.headers.get("content-type")?.includes("json")) { mailto(); }
         else { errEl.textContent = body.error || "Something went wrong. Please try again or email me directly."; }
       } catch {
         mailto();

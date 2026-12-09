@@ -1,0 +1,12 @@
+{
+  "name": "muhammad-ans-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.6"
+  }
+}

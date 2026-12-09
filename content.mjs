@@ -8,7 +8,7 @@ export const site = {
   title: "Freelance Medical Documentation & RCM Specialist",
   tagline: "Medical Documentation & RCM",
   location: "Pakistan-based · remote support for U.S. healthcare providers",
-  email: "scribnex@gmail.com",
+  email: "info@muhammadanss.com",
   altEmail: "Anxi5511@gmail.com",
   phone: "+1 (234) 216-5407",
   phoneHref: "+12342165407",
