@@ -19,6 +19,7 @@
 
 import nodemailer from "nodemailer";
 import { site, services, specialties, collections, providers, situations, paymentModels } from "../content.mjs";
+import { confirmationEmail, notificationEmail } from "../lib/emails.mjs";
 
 const TABLE = "service_plan_requests";
 const serviceNames = new Map(services.map(s => [s.id, s.title]));
@@ -34,7 +35,6 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const oneLine = v => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 
 // Same rules as the local server (server.mjs).
@@ -56,38 +56,6 @@ function validate(payload) {
   }
   values.token = payload.token;
   return { values };
-}
-
-function rows(v) {
-  const join = (ids, names) => ids.map(id => names.get(id)).join(", ") || "Not specified";
-  return [
-    ["Name", v.name], ["Practice", v.organization], ["Email", v.email], ["Phone", v.phone || "Not given"],
-    ["Practice type", join(v.practices, practiceNames)], ["Monthly collections", v.collections || "Not specified"],
-    ["Providers", v.providers || "Not specified"], ["Current situation", v.situation || "Not specified"],
-    ["Services", join(v.services, serviceNames)], ["Payment model", paymentNames.get(v.payment) || "Not specified"],
-    ["Notes", v.message || "None"],
-  ];
-}
-
-function layout({ siteUrl, title, intro, table, outro }) {
-  const tr = table.map(([k, val]) => `<tr><td style="padding:10px 0;border-bottom:1px solid #e6ebf1;font-weight:600;color:#0b111c;width:38%;vertical-align:top">${esc(k)}</td><td style="padding:10px 0;border-bottom:1px solid #e6ebf1;color:#334155;white-space:pre-wrap">${esc(val)}</td></tr>`).join("");
-  return `<div style="background:#f3f6f9;padding:24px 12px;font-family:Arial,Helvetica,sans-serif">
-  <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e6ebf1">
-    <div style="background:#0b111c;padding:22px 28px">
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td><img src="${esc(siteUrl)}/assets/email-logo.png" width="44" height="44" alt="" style="display:block;border-radius:10px"></td>
-        <td style="padding-left:14px;color:#edf2f7;font-size:17px;font-weight:700">${esc(site.name)}<div style="color:#53d8d5;font-size:11px;letter-spacing:2px;font-weight:600;text-transform:uppercase;margin-top:4px">${esc(site.tagline)}</div></td>
-      </tr></table>
-    </div>
-    <div style="padding:28px">
-      <h2 style="margin:0 0 12px;color:#0b111c;font-size:21px">${esc(title)}</h2>
-      ${intro}
-      <table role="presentation" style="width:100%;border-collapse:collapse;margin-top:18px;font-size:14.5px">${tr}</table>
-      ${outro}
-    </div>
-    <div style="background:#f8fafc;padding:14px 28px;font-size:12px;color:#64748b">${esc(site.name)} · <a href="${esc(siteUrl)}" style="color:#0f766e">${esc(siteUrl.replace(/^https?:\/\//, ""))}</a> · Please don’t send patient information by email.</div>
-  </div>
-</div>`;
 }
 
 // Values pasted into Vercel can carry spaces, quotes or a copied path. Tidy them.
@@ -133,10 +101,11 @@ async function saveRow(c, row) {
   return "saved";
 }
 
-const transport = (c, host) => nodemailer.createTransport({
+const transport = (c, host, extra = {}) => nodemailer.createTransport({
   host, port: c.smtpPort, secure: c.smtpPort === 465,
   auth: { user: c.zohoEmail, pass: c.zohoPassword },
   connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+  ...extra,
 });
 
 // ---- setup check (GET /api/inquiries?check): reports what works, never the secrets ----
@@ -249,42 +218,36 @@ export default async function handler(req, res) {
     console.error(err.message);
   }
 
-  const transporter = transport(c, c.smtpHost || "smtp.zoho.com");
+  // One SMTP connection for both emails. The visitor's confirmation goes first so the
+  // notification can say whether it was delivered to Zoho for sending.
+  const transporter = transport(c, c.smtpHost || "smtp.zoho.com", { pool: true, maxConnections: 1 });
   const from = { name: site.name, address: c.zohoEmail };
-  const table = rows(v);
-  const text = table.map(([k, val]) => `${k}: ${val}`).join("\n");
-  const greetName = oneLine(v.name).replace(/\.+$/, ""); // full name: the first word can be a title like "Dr."
+  const headers = { "X-Entity-Ref-ID": reference }; // keeps Gmail from folding separate requests into one thread
+  const submittedAt = new Date();
 
-  const notify = transporter.sendMail({
-    from,
-    to: [...new Set([c.clientEmail, c.zohoEmail].flatMap(a => a.split(",")).map(a => a.trim()).filter(Boolean))],
-    replyTo: { name: oneLine(v.name), address: v.email },
-    subject: oneLine(`New service plan request: ${v.organization} (${reference})`),
-    text: `New service plan request ${reference}\n\n${text}\n\nReply to this email to answer ${v.name} directly.`,
-    html: layout({
-      siteUrl, title: "New service plan request",
-      intro: `<p style="margin:0;color:#475569;font-size:15px;line-height:1.6">Reference <b>${esc(reference)}</b>${saved ? "" : " · <b style=\"color:#b45309\">not saved in Supabase, keep this email</b>"}. Reply to this email to answer ${esc(v.name)} directly.</p>`,
-      table, outro: "",
-    }),
-  });
+  let confirmation = { sent: true };
+  try {
+    await transporter.sendMail({ from, to: { name: oneLine(v.name), address: v.email }, headers, ...confirmationEmail({ v, reference, siteUrl, submittedAt }) });
+  } catch (err) {
+    confirmation = { sent: false, error: oneLine(err.response || err.message).slice(0, 160) };
+    console.error("Confirmation email failed:", err.message);
+  }
 
-  const confirm = transporter.sendMail({
-    from,
-    to: { name: oneLine(v.name), address: v.email },
-    subject: oneLine(`I received your service plan request (${reference})`),
-    text: `Hi ${greetName},\n\nThank you for your service plan request. I'll review your practice details and reply personally with next steps, usually within one business day.\n\n${text}\n\nPlease don't send patient information by email.\n\n${site.name}\n${site.title}\n${siteUrl}`,
-    html: layout({
-      siteUrl, title: `Thank you, ${greetName}.`,
-      intro: `<p style="margin:0;color:#475569;font-size:15px;line-height:1.6">I’ve received your service plan request. I’ll review your practice details and reply personally with next steps, usually within one business day. Here’s what you sent:</p>`,
-      table,
-      outro: `<p style="margin:22px 0 0;color:#475569;font-size:15px;line-height:1.6">If anything changes, just reply to this email.<br><br><b style="color:#0b111c">${esc(site.name)}</b><br>${esc(site.title)}</p>`,
-    }),
-  });
+  let notified = true;
+  try {
+    await transporter.sendMail({
+      from,
+      to: [...new Set([c.clientEmail, c.zohoEmail].flatMap(a => a.split(",")).map(a => a.trim()).filter(Boolean))],
+      replyTo: { name: oneLine(v.name), address: v.email },
+      headers,
+      ...notificationEmail({ v, reference, siteUrl, submittedAt, saved, confirmation }),
+    });
+  } catch (err) {
+    notified = false;
+    console.error("Notification email failed:", err.message);
+  }
+  transporter.close();
 
-  const [notified, confirmed] = await Promise.allSettled([notify, confirm]);
-  if (notified.status === "rejected") console.error("Notification email failed:", notified.reason?.message);
-  if (confirmed.status === "rejected") console.error("Confirmation email failed:", confirmed.reason?.message);
-
-  if (!saved && notified.status === "rejected") return send(res, 503, { error: "The form could not be sent right now." });
+  if (!saved && !notified) return send(res, 503, { error: "The form could not be sent right now." });
   return send(res, 200, { reference });
 }
