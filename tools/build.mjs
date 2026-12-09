@@ -11,10 +11,12 @@ const e = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>
 const pad = n => String(n).padStart(2, "0");
 
 // Photos: save them in site/assets and rebuild.
-//   muhammad-ans-hero.(webp|jpg|png)  -> top of the homepage
-//   muhammad-ans-about.(webp|jpg|png) -> About Me card (falls back to the hero photo)
+//   muhammad-ans-hero.(webp|jpg|png)       -> top of the homepage (dark theme, and light if there's no light photo)
+//   muhammad-ans-hero-light.(webp|jpg|png) -> top of the homepage in the light theme (optional)
+//   muhammad-ans-about.(webp|jpg|png)      -> About Me card (falls back to the hero photo)
 const findImg = base => ["webp", "jpg", "jpeg", "png", "avif"].map(x => `${base}.${x}`).find(f => existsSync(join(siteDir, "assets", f)));
 const photo = findImg("muhammad-ans-hero") || findImg("muhammad-ans");
+const lightPhoto = photo && findImg("muhammad-ans-hero-light");
 const aboutOwn = findImg("muhammad-ans-about");
 const aboutPhoto = aboutOwn || photo;
 
@@ -199,13 +201,18 @@ const monogram = (cls = "") => `<div class="monogram-art ${cls}" aria-hidden="tr
   <span class="mono">${C.site.initials}<i>.</i></span>
 </div>`;
 
-const portrait = photo
-  ? `<img class="hero-photo" src="assets/${photo}" alt="${e(C.site.name)}, ${e(C.site.title)}" fetchpriority="high">`
-  : monogram("hero-mono");
+// With a light-theme photo, both are in the page and CSS shows the one for the current theme.
+// The light one is lazy, so visitors who stay in the default dark theme never download it.
+const heroAlt = `${e(C.site.name)}, ${e(C.site.title)}`;
+const portrait = !photo ? monogram("hero-mono")
+  : !lightPhoto ? `<img class="hero-photo" src="assets/${photo}" alt="${heroAlt}" fetchpriority="high">`
+  : `<img class="hero-photo hero-photo-dark" src="assets/${photo}" alt="${heroAlt}" fetchpriority="high">
+    <img class="hero-photo hero-photo-light" src="assets/${lightPhoto}" alt="${heroAlt}" loading="lazy">`;
+const heroClasses = `hero-visual ${photo ? "has-photo" : "no-photo"}${lightPhoto ? " has-light-photo" : ""}`;
 
 const heroSection = `<section class="hero" id="top">
   <div class="hero-bg" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="grid"></span></div>
-  <div class="hero-visual ${photo ? "has-photo" : "no-photo"}">
+  <div class="${heroClasses}">
     ${portrait}
     <div class="hero-caption" data-reveal>
       <p class="eyebrow">${e(C.site.name)}</p>
@@ -760,4 +767,4 @@ for (const f of readdirSync(siteDir)) {
   if (f.endsWith(".html") && !pages.has(f)) { unlinkSync(join(siteDir, f)); console.log("removed", f); }
 }
 for (const [f, html] of pages) writeFileSync(join(siteDir, f), html);
-console.log(`Built ${pages.size} pages. Hero photo: ${photo || "none yet (add site/assets/muhammad-ans-hero.jpg)"}. About photo: ${aboutOwn || (photo ? "using hero photo" : "none yet (add site/assets/muhammad-ans-about.jpg)")}.`);
+console.log(`Built ${pages.size} pages. Hero photo: ${photo || "none yet (add site/assets/muhammad-ans-hero.jpg)"}${lightPhoto ? `, light theme: ${lightPhoto}` : ""}. About photo: ${aboutOwn || (photo ? "using hero photo" : "none yet (add site/assets/muhammad-ans-about.jpg)")}.`);
