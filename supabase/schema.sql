@@ -24,3 +24,7 @@ create table if not exists public.service_plan_requests (
 -- service_role / secret key, can read or write it. The public keys can't.
 alter table public.service_plan_requests enable row level security;
 revoke all on public.service_plan_requests from anon, authenticated;
+
+-- The server function's role. Supabase usually grants this already; projects
+-- set not to expose new tables automatically need it.
+grant select, insert on public.service_plan_requests to service_role;

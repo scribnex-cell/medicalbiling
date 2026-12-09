@@ -58,11 +58,11 @@ To read requests, open the Supabase dashboard: Table Editor > `service_plan_requ
 | `ZOHO_EMAIL` | The sending mailbox: `info@muhammadanss.com` |
 | `ZOHO_APP_PASSWORD` | Zoho Mail > My Account > Security > App Passwords |
 | `CLIENT_EMAIL` | The second inbox that gets a copy of every request |
-| `SMTP_HOST` | Optional. Defaults to `smtp.zoho.com`. Use the host in Zoho Mail's SMTP settings, for example `smtp.zoho.in` or `smtp.zoho.eu` for those data centres. |
+| `SMTP_HOST` | Optional. Defaults to `smtp.zoho.com`. Paid domain mailboxes use `smtppro.zoho.com`, and other data centres end in `.in` or `.eu`. The setup check below tells you which one works. |
 | `SMTP_PORT` | Optional. Defaults to `587`. Use `465` for SSL. |
 
 4. Redeploy after adding or changing variables; they only reach new deployments.
-5. **Check:** open `https://<your-domain>/api/inquiries` in a browser. It should show `{"error":"Use the website form to send a request."}`. Then send a test plan from the site.
+5. **Check:** open `https://<your-domain>/api/inquiries?check` in a browser. It tests the Supabase key and the Zoho login without saving a row or sending an email, and it never shows the secrets. `"ready": true` means everything works. Otherwise each part says what to fix: a missing variable, the wrong Supabase key type, a refused Zoho login, or the `SMTP_HOST` to add for your Zoho region. Then send a test plan from the site.
 
 The local server (`node server.mjs`) also supports `HOST`, `PORT` and `DATA_DIR`, the folder for its SQLite database, which defaults to `private`.
 

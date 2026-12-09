@@ -12,6 +12,10 @@
 //   SMTP_PORT                  optional; defaults to 587 (STARTTLS). Use 465 for SSL.
 //
 // The table is created by supabase/schema.sql.
+//
+// Setup check: open /api/inquiries?check in a browser. It tests the Supabase key
+// and the Zoho login without saving a row or sending an email, and never shows
+// the secrets themselves.
 
 import nodemailer from "nodemailer";
 import { site, services, specialties, collections, providers, situations, paymentModels } from "../content.mjs";
@@ -86,15 +90,41 @@ function layout({ siteUrl, title, intro, table, outro }) {
 </div>`;
 }
 
-async function saveRow(row) {
-  const res = await fetch(`${process.env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${TABLE}`, {
+// Values pasted into Vercel can carry spaces, quotes or a copied path. Tidy them.
+const clean = v => String(v ?? "").trim().replace(/^(["'])(.*)\1$/s, "$2").trim();
+const REQUIRED = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "ZOHO_EMAIL", "ZOHO_APP_PASSWORD", "CLIENT_EMAIL"];
+const missingSettings = () => REQUIRED.filter(k => !clean(process.env[k]));
+
+// Accepts https://<ref>.supabase.co with or without /rest/v1/, or the dashboard address of the project.
+function supabaseBase(raw) {
+  const v = clean(raw);
+  const dash = v.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
+  if (dash) return `https://${dash[1]}.supabase.co`;
+  try { return new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`).origin; } catch { return v; }
+}
+
+function config() {
+  const e = process.env;
+  const smtpPort = Number(clean(e.SMTP_PORT)) || 587;
+  return {
+    supabaseUrl: supabaseBase(e.SUPABASE_URL), supabaseKey: clean(e.SUPABASE_SERVICE_ROLE_KEY),
+    zohoEmail: clean(e.ZOHO_EMAIL), zohoPassword: String(e.ZOHO_APP_PASSWORD ?? "").trim(),
+    clientEmail: clean(e.CLIENT_EMAIL), smtpHost: clean(e.SMTP_HOST), smtpPort,
+  };
+}
+
+// New secret keys (sb_secret_...) go only in the apikey header, as Supabase asks.
+// Legacy service_role keys are JWTs and also need the Bearer header to act as service_role.
+function supabaseHeaders(key) {
+  const headers = { apikey: key };
+  if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`;
+  return headers;
+}
+
+async function saveRow(c, row) {
+  const res = await fetch(`${c.supabaseUrl}/rest/v1/${TABLE}`, {
     method: "POST",
-    headers: {
-      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: "return=minimal",
-    },
+    headers: { ...supabaseHeaders(c.supabaseKey), "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify(row),
     signal: AbortSignal.timeout(8000),
   });
@@ -103,7 +133,79 @@ async function saveRow(row) {
   return "saved";
 }
 
+const transport = (c, host) => nodemailer.createTransport({
+  host, port: c.smtpPort, secure: c.smtpPort === 465,
+  auth: { user: c.zohoEmail, pass: c.zohoPassword },
+  connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
+});
+
+// ---- setup check (GET /api/inquiries?check): reports what works, never the secrets ----
+
+function describeKey(key, base) {
+  if (key.startsWith("sb_secret_")) return { right: true, kind: "secret key (right type)" };
+  if (key.startsWith("sb_publishable_")) return { right: false, kind: "publishable key (wrong type: use the secret key)" };
+  try {
+    const claims = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString());
+    const host = new URL(base).hostname;
+    if (claims.ref && host.endsWith(".supabase.co") && claims.ref !== host.split(".")[0]) {
+      return { right: false, kind: `${claims.role} key from a different Supabase project than SUPABASE_URL` };
+    }
+    return claims.role === "service_role"
+      ? { right: true, kind: "service_role key (right type)" }
+      : { right: false, kind: `${claims.role} key (wrong type: use the service_role key)` };
+  } catch {
+    return { right: false, kind: "not a Supabase API key" };
+  }
+}
+
+async function checkSupabase(c) {
+  const key = describeKey(c.supabaseKey, c.supabaseUrl);
+  try {
+    const r = await fetch(`${c.supabaseUrl}/rest/v1/${TABLE}?select=id&limit=0`, { headers: supabaseHeaders(c.supabaseKey), signal: AbortSignal.timeout(8000) });
+    if (r.ok) return { ok: true, key: key.kind, detail: "Connected. The table is ready." };
+    const body = await r.json().catch(() => ({}));
+    const fix = r.status === 404 || body.code === "PGRST205" || body.code === "42P01" ? "The table is missing: run supabase/schema.sql in the SQL Editor."
+      : body.code === "42501" && key.right ? "The key is right but can't use the table: run the grant line at the end of supabase/schema.sql."
+      : r.status === 401 || r.status === 403 ? "The key was refused: copy the secret (or service_role) key from this same project."
+      : "";
+    return { ok: false, key: key.kind, detail: `Supabase answered ${r.status}${body.message ? ` (${String(body.message).slice(0, 160)})` : ""}. ${fix}`.trim() };
+  } catch (err) {
+    return { ok: false, key: key.kind, detail: `Couldn't reach Supabase (${err.message}). SUPABASE_URL should look like https://<project>.supabase.co` };
+  }
+}
+
+// Zoho has one SMTP server per data centre, and paid domain mailboxes use the
+// smtppro one. Without SMTP_HOST, try them all.
+const ZOHO_HOSTS = ["smtp.zoho.com", "smtppro.zoho.com", "smtp.zoho.in", "smtppro.zoho.in", "smtp.zoho.eu", "smtppro.zoho.eu"];
+
+async function checkEmail(c) {
+  const hosts = c.smtpHost ? [c.smtpHost] : ZOHO_HOSTS;
+  const tries = await Promise.all(hosts.map(host => transport(c, host).verify().then(
+    () => ({ host }),
+    err => ({ host, error: String(err.message || err).slice(0, 160) }),
+  )));
+  const works = tries.find(t => !t.error);
+  if (works) {
+    const hint = c.smtpHost || works.host === "smtp.zoho.com" ? "" : ` Add SMTP_HOST = ${works.host} in Vercel, then redeploy.`;
+    return { ok: true, detail: `Zoho accepted the login on ${works.host}.${hint}` };
+  }
+  return {
+    ok: false,
+    detail: "Zoho refused the login. Make a new app password while signed in to ZOHO_EMAIL's own Zoho account, paste it into ZOHO_APP_PASSWORD without spaces, then redeploy. If a correct password is still refused, the mailbox's Zoho plan may not allow sending from other apps.",
+    tried: Object.fromEntries(tries.map(t => [t.host, t.error])),
+  };
+}
+
 export default async function handler(req, res) {
+  if (req.method === "GET" && new URL(req.url || "/", "http://localhost").searchParams.has("check")) {
+    const c = config();
+    const [supabase, email] = await Promise.all([
+      c.supabaseUrl && c.supabaseKey ? checkSupabase(c) : { ok: false, detail: "Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel." },
+      c.zohoEmail && c.zohoPassword ? checkEmail(c) : { ok: false, detail: "Add ZOHO_EMAIL and ZOHO_APP_PASSWORD in Vercel." },
+    ]);
+    const missing = missingSettings();
+    return send(res, 200, { ready: !missing.length && supabase.ok && email.ok, missing, supabase, email });
+  }
   if (req.method !== "POST") return send(res, 405, { error: "Use the website form to send a request." });
 
   const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
@@ -123,11 +225,12 @@ export default async function handler(req, res) {
   const { values: v, error } = validate(payload);
   if (error) return send(res, 422, { error });
 
-  const env = process.env;
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY || !env.ZOHO_EMAIL || !env.ZOHO_APP_PASSWORD || !env.CLIENT_EMAIL) {
-    console.error("Form is not configured: missing environment variables.");
+  const missing = missingSettings();
+  if (missing.length) {
+    console.error(`Form is not configured. Missing in Vercel: ${missing.join(", ")}`);
     return send(res, 503, { error: "The form is not available right now." });
   }
+  const c = config();
 
   // The token is random per form fill, so a double click or retry maps to the same reference.
   const reference = "MA-" + v.token.slice(0, 10).toUpperCase();
@@ -135,7 +238,7 @@ export default async function handler(req, res) {
 
   let saved = false;
   try {
-    const result = await saveRow({
+    const result = await saveRow(c, {
       reference, token: v.token, name: v.name, email: v.email, phone: v.phone, organization: v.organization,
       practices: v.practices, services: v.services, collections: v.collections, providers: v.providers,
       situation: v.situation, payment: v.payment, message: v.message, site: host,
@@ -146,20 +249,15 @@ export default async function handler(req, res) {
     console.error(err.message);
   }
 
-  const port = Number(env.SMTP_PORT || 587);
-  const transporter = nodemailer.createTransport({
-    host: env.SMTP_HOST || "smtp.zoho.com", port, secure: port === 465,
-    auth: { user: env.ZOHO_EMAIL, pass: env.ZOHO_APP_PASSWORD },
-    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
-  });
-  const from = { name: site.name, address: env.ZOHO_EMAIL };
+  const transporter = transport(c, c.smtpHost || "smtp.zoho.com");
+  const from = { name: site.name, address: c.zohoEmail };
   const table = rows(v);
   const text = table.map(([k, val]) => `${k}: ${val}`).join("\n");
   const greetName = oneLine(v.name).replace(/\.+$/, ""); // full name: the first word can be a title like "Dr."
 
   const notify = transporter.sendMail({
     from,
-    to: [...new Set([env.CLIENT_EMAIL, env.ZOHO_EMAIL].flatMap(a => a.split(",")).map(a => a.trim()).filter(Boolean))],
+    to: [...new Set([c.clientEmail, c.zohoEmail].flatMap(a => a.split(",")).map(a => a.trim()).filter(Boolean))],
     replyTo: { name: oneLine(v.name), address: v.email },
     subject: oneLine(`New service plan request: ${v.organization} (${reference})`),
     text: `New service plan request ${reference}\n\n${text}\n\nReply to this email to answer ${v.name} directly.`,
