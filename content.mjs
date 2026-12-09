@@ -14,6 +14,7 @@ export const site = {
   phoneHref: "+12342165407",
   whatsapp: "https://wa.me/12342165407",
   year: 2026,
+  url: "https://muhammadanss.com",
 };
 
 export const hero = {

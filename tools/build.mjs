@@ -88,6 +88,8 @@ const catLabel = id => C.categories.find(c => c.id === id).label;
 const navItems = [["about", "About Me"], ["services", "Services"], ["approach", "My Approach"], ["experience", "Experience"], ["faq", "FAQs"]];
 
 function head({ title, description, path = "" }) {
+  const url = `${C.site.url}/${path === "index.html" ? "" : path}`;
+  const image = `${C.site.url}/assets/share-card.jpg`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -99,6 +101,18 @@ function head({ title, description, path = "" }) {
 <meta property="og:type" content="website">
 <meta property="og:title" content="${e(title)}">
 <meta property="og:description" content="${e(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:site_name" content="${e(C.site.name)}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${e(C.site.name)}, ${e(C.site.title)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${e(title)}">
+<meta name="twitter:description" content="${e(description)}">
+<meta name="twitter:image" content="${image}">
+<link rel="canonical" href="${url}">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -182,8 +196,8 @@ function footer(home) {
 ${sprite}`;
 }
 
-const page = ({ title, description, home = false, body }) =>
-  `${head({ title, description })}
+const page = ({ title, description, home = false, body, path }) =>
+  `${head({ title, description, path })}
 <body class="${home ? "home" : "subpage"}">
 ${header(home)}
 <main id="main">
@@ -723,7 +737,7 @@ function servicePage(s, idx) {
   </div>
 </section>
 ${contactSection.replace(/href="#plan"/g, 'href="index.html#plan"')}`;
-  return page({ title: `${s.title} | ${C.site.name}`, description: s.summary, body });
+  return page({ title: `${s.title} | ${C.site.name}`, description: s.summary, body, path: `service-${s.id}.html` });
 }
 
 /* ---------- Privacy ---------- */
@@ -757,10 +771,11 @@ pages.set("index.html", page({
   title: `${C.site.name} | Virtual Medical Assistant & RCM Support`,
   description: `${C.site.name}: freelance medical documentation, CCM/RPM/BHI coordination, prior authorization, medical billing and virtual medical assistance for U.S. healthcare practices.`,
   home: true,
+  path: "index.html",
   body: homeBody,
 }));
 C.services.forEach((s, i) => pages.set(`service-${s.id}.html`, servicePage(s, i)));
-pages.set("privacy.html", page({ title: `Privacy notice | ${C.site.name}`, description: `How the ${C.site.name} website handles inquiry information.`, body: privacyBody }));
+pages.set("privacy.html", page({ title: `Privacy notice | ${C.site.name}`, description: `How the ${C.site.name} website handles inquiry information.`, body: privacyBody, path: "privacy.html" }));
 
 // Remove generated pages that no longer exist in content (old services, expertise pages, guides)
 for (const f of readdirSync(siteDir)) {
