@@ -266,8 +266,8 @@ h2 .accent { display: inline-block; }
   [data-theme="light"] .hero-visual.has-photo { width: min(560px, 100% - 36px); }
   /* The card is inset from the screen edge, so let the first badge hang off it and clear his hair. */
   [data-theme="light"] .has-photo .fc-1 { left: -10px; }
-  /* The dark portrait is centred with his head near the top, so drop this badge onto his shirt. */
-  :root:not([data-theme="light"]) .has-photo .fc-1 { top: auto; bottom: 24%; }
+  /* The portrait is centred with his head near the top, so drop this badge onto his shirt. */
+  .has-photo .fc-1 { top: auto; bottom: 24%; }
 }
 
 .monogram-art { position: absolute; inset: 0; display: grid; place-items: center; --s: 1; }
@@ -796,7 +796,9 @@ html.js [data-reveal].is-in { opacity: 1; transform: none; }
   .about-grid, .care-grid, .report-grid, .faq-grid, .ph-grid { grid-template-columns: 1fr; }
   .profile-card, .faq-side, .summary { position: static; }
   .profile-card { max-width: 560px; }
-  .approach .tab-panel { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr) lets the column shrink to the screen; a plain 1fr grew to fit the long button label. */
+  .approach .tab-panel { grid-template-columns: minmax(0, 1fr); }
+  .ap-copy .btn { width: 100%; white-space: normal; text-align: center; }
   .ap-figure { order: -1; aspect-ratio: 16 / 9; }
   .planner { grid-template-columns: 1fr; }
   .section-head.split { flex-direction: column; align-items: flex-start; gap: 22px; }
