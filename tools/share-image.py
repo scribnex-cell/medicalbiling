@@ -23,10 +23,10 @@ card = Image.new("RGB", (W, H), BG)
 pw = 540
 photo = Image.open(PHOTO).convert("RGB")
 sw, sh = photo.size
-cw = int(sw * 0.82)
+cw = min(sw, int(sh * pw / H))  # widest crop that still fills the panel
 ch = int(cw * H / pw)
 x0 = sw - cw
-y0 = int(sh * 0.075)
+y0 = 0
 photo = photo.crop((x0, y0, x0 + cw, y0 + ch)).resize((pw, H), Image.LANCZOS)
 card.paste(photo, (W - pw, 0))
 

@@ -207,11 +207,14 @@
   }));
   const planSection = $("#plan");
   if (planSection && tray) {
-    new IntersectionObserver(([en]) => { plannerVisible = en.isIntersecting; tray.hidden = plan.size === 0 || plannerVisible || inEndZone; }, { threshold: .05 }).observe(planSection);
+    new IntersectionObserver(([en]) => { plannerVisible = en.isIntersecting; tray.hidden = plan.size === 0 || plannerVisible || inEndZone; syncFloaters(); }, { threshold: .05 }).observe(planSection);
   }
 
   /* ---------- Floating contact visibility ---------- */
   const floaters = $(".floaters");
+  const phone = matchMedia("(max-width: 720px)");
+  // On phones, also hide them while the form is on screen: they sat on top of its Continue button.
+  function syncFloaters() { floaters?.classList.toggle("is-hidden", inEndZone || (plannerVisible && phone.matches)); }
   const endZones = [$("#contact"), $(".site-footer")].filter(Boolean);
   let inEndZone = false;
   if (floaters && endZones.length) {
@@ -219,7 +222,7 @@
     const zoneIO = new IntersectionObserver(entries => {
       entries.forEach(en => en.isIntersecting ? seen.add(en.target) : seen.delete(en.target));
       inEndZone = seen.size > 0;
-      floaters.classList.toggle("is-hidden", inEndZone);
+      syncFloaters();
       if (tray) tray.hidden = plan.size === 0 || plannerVisible || inEndZone;
     }, { threshold: .1 });
     endZones.forEach(z => zoneIO.observe(z));
@@ -304,7 +307,8 @@
       updateNext();
       if (focus) {
         const top = planner.getBoundingClientRect().top;
-        if (top < 70 || top > innerHeight * .6) planner.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        const headerH = $(".site-header")?.offsetHeight || 70;
+        if (top < headerH || top > innerHeight * .4) planner.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
         const first = $("input, textarea", panel(n));
         setTimeout(() => (n === total ? first : $("legend", panel(n)))?.focus?.({ preventScroll: true }), 60);
       }
@@ -314,6 +318,7 @@
     function validate(n) {
       if (required[n] && !answered(n)) {
         errEl.textContent = n === 1 ? "Please choose at least one practice type to continue." : "Please choose at least one service to continue.";
+        errEl.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
         return false;
       }
       if (n === total) {
@@ -337,7 +342,6 @@
       else renderSummary();
       errEl.textContent = "";
       updateNext();
-      if (t.type === "radio" && current < total) setTimeout(() => { if (panel(current).contains(t)) show(current + 1); }, 380);
     });
     planner.addEventListener("input", e => { if (e.target.matches("input, textarea")) e.target.removeAttribute("aria-invalid"); });
     planner.addEventListener("keydown", e => {
