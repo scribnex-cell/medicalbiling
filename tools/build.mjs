@@ -13,12 +13,12 @@ const pad = n => String(n).padStart(2, "0");
 // Photos: save them in site/assets and rebuild.
 //   muhammad-ans-hero.(webp|jpg|png)       -> top of the homepage (dark theme, and light if there's no light photo)
 //   muhammad-ans-hero-light.(webp|jpg|png) -> top of the homepage in the light theme (optional)
-//   muhammad-ans-about.(webp|jpg|png)      -> About Me card (falls back to the hero photo)
+//   muhammad-ans-about.(webp|jpg|png)      -> About Me card (optional; without it the card shows the initials)
 const findImg = base => ["webp", "jpg", "jpeg", "png", "avif"].map(x => `${base}.${x}`).find(f => existsSync(join(siteDir, "assets", f)));
 const photo = findImg("muhammad-ans-hero") || findImg("muhammad-ans");
 const lightPhoto = photo && findImg("muhammad-ans-hero-light");
 const aboutOwn = findImg("muhammad-ans-about");
-const aboutPhoto = aboutOwn || photo;
+const aboutPhoto = aboutOwn;
 
 /* ---------- Icons (24px stroke set) ---------- */
 const icons = {
@@ -782,4 +782,4 @@ for (const f of readdirSync(siteDir)) {
   if (f.endsWith(".html") && !pages.has(f)) { unlinkSync(join(siteDir, f)); console.log("removed", f); }
 }
 for (const [f, html] of pages) writeFileSync(join(siteDir, f), html);
-console.log(`Built ${pages.size} pages. Hero photo: ${photo || "none yet (add site/assets/muhammad-ans-hero.jpg)"}${lightPhoto ? `, light theme: ${lightPhoto}` : ""}. About photo: ${aboutOwn || (photo ? "using hero photo" : "none yet (add site/assets/muhammad-ans-about.jpg)")}.`);
+console.log(`Built ${pages.size} pages. Hero photo: ${photo || "none yet (add site/assets/muhammad-ans-hero.jpg)"}${lightPhoto ? `, light theme: ${lightPhoto}` : ""}. About photo: ${aboutOwn || "none (initials shown)"}.`);
