@@ -406,7 +406,9 @@ export const credentials = [
 ];
 
 export const systems = {
-  software: ["eClinicalWorks (ECW)", "Tebra (Kareo)", "PointClickCare", "Cerner", "Glace EMR", "CureMD", "Practice Fusion", "athenahealth", "Office Ally", "SigmaCare"],
+  software: [
+    "eClinicalWorks (ECW)", "Tebra (Kareo)", "PointClickCare", "Cerner", "Glace EMR", "CureMD", "Practice Fusion", "athenahealth", "Office Ally", "SigmaCare",
+    "DrChrono", "AdvancedMD", "PracticeSuite", "Elation Health", "MEDITECH", "CareCloud", "CharmHealth"],
   portals: ["Availity", "UnitedHealthcare Provider Portal", "Optum", "Noridian Medicare Portal", "PECOS", "EDISS"],
   payers: [
     "UnitedHealthcare", "Optum", "Medicare", "TRICARE West", "UMR", "Aetna / Aetna Better Health",
