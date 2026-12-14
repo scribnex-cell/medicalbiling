@@ -68,83 +68,59 @@ export const services = [
     ],
   },
   {
-    id: "chronic-care-management",
-    short: "CCM Coordination",
-    title: "Chronic Care Management (CCM) Coordination",
+    id: "care-management",
+    short: "Care Management",
+    title: "Care Management Coordination (CCM, RPM & BHI)",
     category: "care",
     icon: "heart-pulse",
     image: "primary-care",
     summary:
-      "Manage CCM outreach, monthly patient follow-ups, care-plan documentation, patient communication, and coordination with caregivers and healthcare providers.",
+      "Coordinate your CCM, RPM and BHI programs: monthly patient outreach and follow-ups, device reading tracking, care-plan and symptom documentation, and escalation of concerns to your clinical team.",
+    // The three programs this service covers. They appear on the service page and in the
+    // home page's care section. Program ids are page anchors (service-care-management.html#ccm).
+    programs: [
+      {
+        id: "ccm",
+        short: "CCM",
+        title: "Chronic Care Management (CCM)",
+        icon: "heart-pulse",
+        text: "Monthly outreach and follow-ups for patients with chronic conditions, with care plans kept current.",
+        includes: ["CCM patient outreach", "Monthly patient follow-ups", "Care-plan documentation", "Coordination with caregivers and providers"],
+      },
+      {
+        id: "rpm",
+        short: "RPM",
+        title: "Remote Patient Monitoring (RPM)",
+        icon: "activity",
+        text: "Device readings tracked and documented, patients reminded to stay on track, out-of-range concerns escalated.",
+        includes: ["Patient follow-ups for your RPM program", "Tracking of device readings", "Adherence reminders", "Escalation of concerns to clinical staff"],
+      },
+      {
+        id: "bhi",
+        short: "BHI",
+        title: "Behavioral Health Integration (BHI)",
+        icon: "brain",
+        text: "Behavioral health follow-ups and symptom tracking, coordinated with the supervising clinical team.",
+        includes: ["Behavioral health follow-ups", "Symptom tracking", "Care-management documentation", "Handoffs to the supervising clinician"],
+      },
+    ],
     includes: [
-      "CCM patient outreach",
-      "Monthly patient follow-ups",
-      "Care-plan documentation",
+      "Monthly CCM outreach and patient follow-ups",
+      "Care-plan documentation kept up to date",
+      "RPM device reading tracking and adherence reminders",
+      "Behavioral health follow-ups and symptom tracking",
       "Patient and caregiver communication",
-      "Coordination with caregivers and healthcare providers",
+      "Escalation of concerns to your clinical team",
     ],
     needs: [
-      "Your enrolled patient list and CCM program workflow",
-      "Care-plan templates and escalation rules",
-      "Access to the EHR or CCM platform you use",
+      "Your enrolled patient lists and program workflows",
+      "Care-plan templates, reading thresholds and escalation protocols set by your clinicians",
+      "Access to the EHR, CCM or RPM platform you use",
     ],
     receives: [
       "Monthly follow-ups completed and documented",
-      "Care plans kept up to date",
+      "Readings reviewed and care plans kept current",
       "Concerns routed to clinical staff according to your protocol",
-    ],
-  },
-  {
-    id: "remote-patient-monitoring",
-    short: "RPM Coordination",
-    title: "Remote Patient Monitoring (RPM) Coordination",
-    category: "care",
-    icon: "activity",
-    image: "desk",
-    summary:
-      "Support RPM programs through patient follow-ups, reading tracking, documentation, adherence reminders, and escalation of concerns to clinical staff.",
-    includes: [
-      "Patient follow-ups for your RPM program",
-      "Tracking of device readings",
-      "RPM documentation",
-      "Adherence reminders",
-      "Escalation of concerns to clinical staff",
-    ],
-    needs: [
-      "Access to your RPM platform and patient roster",
-      "Reading thresholds and an escalation protocol set by your clinicians",
-      "Preferred patient communication channels",
-    ],
-    receives: [
-      "Readings reviewed and documented on schedule",
-      "Patients reminded to stay on track",
-      "Out-of-range concerns escalated to your clinical team",
-    ],
-  },
-  {
-    id: "behavioral-health-integration",
-    short: "BHI Coordination",
-    title: "Behavioral Health Integration (BHI) Coordination",
-    category: "care",
-    icon: "brain",
-    image: "behavioral-health",
-    summary:
-      "Assist with behavioral health follow-ups, symptom tracking, care-management documentation, and coordination with the supervising clinical team.",
-    includes: [
-      "Behavioral health follow-ups",
-      "Symptom tracking",
-      "Care-management documentation",
-      "Coordination with the supervising clinical team",
-    ],
-    needs: [
-      "Your BHI program workflow and supervising clinician contacts",
-      "The screening tools and documentation templates you use",
-      "Clear escalation instructions",
-    ],
-    receives: [
-      "Follow-ups documented consistently",
-      "Symptom updates organized for the clinical team",
-      "Timely handoffs to the supervising clinician",
     ],
   },
   {
@@ -201,6 +177,34 @@ export const services = [
       "Claims and payments worked on schedule",
       "Follow-up actions documented on open accounts",
       "Clear notes on denials and next steps",
+    ],
+  },
+  {
+    id: "medical-coding",
+    short: "Medical Coding",
+    title: "Medical Coding Support",
+    category: "revenue",
+    icon: "file-code",
+    image: "desk",
+    summary:
+      "Assign ICD-10-CM, CPT and HCPCS codes from provider documentation, check modifiers, review charges before claims go out, and query providers when documentation needs clarification.",
+    includes: [
+      "ICD-10-CM diagnosis coding",
+      "CPT and HCPCS procedure coding",
+      "Modifier checks",
+      "Charge review before claim submission",
+      "Provider queries when documentation is unclear",
+      "Review of coding-related denials",
+    ],
+    needs: [
+      "Access to provider documentation and your billing system",
+      "Your specialty coding guidelines and payer requirements",
+      "A provider or coding lead for queries and final review",
+    ],
+    receives: [
+      "Codes assigned consistently from the documentation",
+      "Charges checked before claims are submitted",
+      "Clear notes on anything that needs provider clarification",
     ],
   },
   {
@@ -414,7 +418,7 @@ export const systems = {
 export const faqs = [
   {
     q: "What services do you offer?",
-    a: "I provide medical scribing and clinical documentation, medical coding support, medical billing, prior authorization assistance, CCM/RPM/BHI coordination, home health documentation support, and Virtual Medical Assistance.",
+    a: "I provide medical scribing and clinical documentation, care management coordination (CCM, RPM and BHI), medical billing, medical coding support, prior authorization assistance, EHR and records support, home health documentation support, and Virtual Medical Assistance.",
   },
   {
     q: "Do I have to outsource all my billing?",
@@ -434,7 +438,7 @@ export const faqs = [
   },
   {
     q: "Can you support an existing billing team?",
-    a: "Yes. I can provide additional remote support to existing teams with medical documentation, CCM/RPM/BHI coordination, medical billing, prior authorizations, patient outreach, EHR management, and other agreed administrative tasks.",
+    a: "Yes. I can provide additional remote support to existing teams with medical documentation, CCM/RPM/BHI coordination, medical billing and coding, prior authorizations, patient outreach, EHR management, and other agreed administrative tasks.",
   },
   {
     q: "Can you provide remote support to U.S. practices?",

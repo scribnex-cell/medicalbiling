@@ -79,6 +79,7 @@ const icons = {
   "info": '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
   "help": '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
   "trending-up": '<path d="M22 7 13.5 15.5l-5-5L2 17"/><path d="M16 7h6v6"/>',
+  "file-code": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 12.5-2 2.5 2 2.5"/><path d="m14 12.5 2 2.5-2 2.5"/>',
 };
 const ic = (name, cls = "") => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 const sprite = `<svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false"><defs>${Object.entries(icons).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join("")}</defs></svg>`;
@@ -198,7 +199,7 @@ ${sprite}`;
 
 const page = ({ title, description, home = false, body, path }) =>
   `${head({ title, description, path })}
-<body class="${home ? "home" : "subpage"}">
+<body class="${home ? "home" : "subpage"}" data-services="${C.serviceIds.join(",")}">
 ${header(home)}
 <main id="main">
 ${body}
@@ -273,14 +274,43 @@ const stripSection = `<section class="strip" aria-label="Experience across">
 const pillars = [
   ["file-pen", "Clinical documentation", "Scribing, clinical notes & EHR records"],
   ["heart-pulse", "Care management", "CCM, RPM & BHI coordination"],
-  ["receipt", "Revenue cycle", "Medical billing & prior authorizations"],
-  ["headset", "Practice support", "Virtual assistance & daily admin"],
+  ["receipt", "Revenue cycle", "Medical billing & medical coding"],
+  ["layout", "Practice management", "Scheduling, prior auths & daily admin"],
 ];
+
+// Where each kind of support sits in a practice's patient-to-payment cycle (About section).
+const journey = [
+  ["calendar-check", "Scheduling & intake", "Appointments, reminders and patient calls", "virtual-medical-assistance"],
+  ["clipboard-check", "Eligibility & prior auth", "Coverage checked, PA requests tracked", "prior-authorization"],
+  ["file-pen", "Clinical documentation", "Encounter notes and EHR updates", "medical-scribing"],
+  ["file-code", "Medical coding", "ICD-10-CM, CPT and HCPCS codes", "medical-coding"],
+  ["send", "Claims & billing", "Claims prepared, submitted and tracked", "medical-billing"],
+  ["trending-up", "Payments & AR", "Posting, denials and follow-up", "medical-billing"],
+];
+const journeyBlock = `<div class="journey" data-reveal>
+      <div class="journey-head">
+        <p class="eyebrow">Where I fit in your practice</p>
+        <h3>From the first call <span class="accent">to the final payment.</span></h3>
+        <p>Support at any point in your patient and revenue cycle: one step, a few of them, or all of them.</p>
+      </div>
+      <div class="journey-flow">
+        <div class="journey-rail" aria-hidden="true"><span class="j-pulse"></span></div>
+        <ol class="journey-track">
+          ${journey.map(([icon, t, d, id], i) => `<li style="--i:${i}"><a href="service-${id}.html"><span class="j-icon">${ic(icon)}<i>${pad(i + 1)}</i></span><b>${t}</b><small>${d}</small></a></li>`).join("\n          ")}
+        </ol>
+      </div>
+      <div class="journey-lane">
+        <span class="tile-icon">${ic("heart-pulse")}</span>
+        <p><b>Between visits:</b> CCM, RPM and BHI follow-ups keep patients on track every month.</p>
+        <a href="service-care-management.html">Care management ${ic("arrow-right")}</a>
+      </div>
+    </div>`;
+const ecg = `<svg class="ecg" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path class="ecg-base" d="M0 40H14l7-6 7 6h8l7-28 9 50 8-36 6 14H332l7-6 7 6h8l7-28 9 50 8-36 6 14H400"/><path class="ecg-pulse" pathLength="100" d="M0 40H14l7-6 7 6h8l7-28 9 50 8-36 6 14H332l7-6 7 6h8l7-28 9 50 8-36 6 14H400"/></svg>`;
 
 const aboutSection = `<section class="section" id="about">
   <div class="wrap about-grid">
     <aside class="profile-card" data-reveal>
-      <div class="profile-visual">${aboutPhoto ? `<img${aboutOwn ? ' class="about-photo"' : ""} src="assets/${aboutPhoto}" alt="${e(C.site.name)} at work" loading="lazy">` : monogram("profile-mono")}<span class="status-pill"><i></i>Open to new practices</span></div>
+      <div class="profile-visual">${aboutPhoto ? `<img${aboutOwn ? ' class="about-photo"' : ""} src="assets/${aboutPhoto}" alt="${e(C.site.name)} at work" loading="lazy">` : monogram("profile-mono") + ecg}<span class="status-pill"><i></i>Open to new practices</span></div>
       <div class="profile-body">
         <p class="eyebrow">The person behind the support</p>
         <h3>${e(C.site.name)}</h3>
@@ -300,9 +330,10 @@ const aboutSection = `<section class="section" id="about">
       <p class="eyebrow" data-reveal>About me</p>
       <h2 data-reveal>Meet ${e(C.site.name)}. <span class="accent">Professional expertise. Personal commitment.</span></h2>
       <p class="lead" data-reveal>I’m a Pakistan-based freelance medical documentation specialist and healthcare virtual assistant supporting U.S. healthcare providers remotely.</p>
-      <p data-reveal>My work covers clinical documentation, chronic care coordination, prior authorizations, medical billing and the everyday administrative tasks that keep a practice running. A Pharm-D background gives me a working clinical vocabulary, and HIPAA certification shapes how I handle every piece of practice information.</p>
+      <p data-reveal>My work covers clinical documentation, care management coordination, medical billing and coding, prior authorizations and the everyday administrative tasks that keep a practice running. A Pharm-D background gives me a working clinical vocabulary, and HIPAA certification shapes how I handle every piece of practice information.</p>
+      <p data-reveal>On the management side, I keep schedules, authorizations, claims and follow-ups moving, with daily reporting so your team always knows what’s done and what needs attention.</p>
       <div class="pillars">
-        ${pillars.map(([icon, t, d], i) => `<div class="pillar" data-reveal style="--i:${i}"><span class="tile-icon">${ic(icon)}</span><div><b>${t}</b><span>${d}</span></div></div>`).join("\n        ")}
+        ${pillars.map(([icon, t, d], i) => `<div class="pillar" data-reveal style="--i:${i}"><span class="tile-icon">${ic(icon)}</span><div><b>${t}</b><span>${d}</span></div><em class="pillar-num">${pad(i + 1)}</em></div>`).join("\n        ")}
       </div>
       <details class="disclosure" data-reveal>
         <summary>My background &amp; professional approach ${ic("chevron-down")}</summary>
@@ -317,6 +348,9 @@ const aboutSection = `<section class="section" id="about">
       </details>
     </div>
   </div>
+  <div class="wrap">
+    ${journeyBlock}
+  </div>
 </section>`;
 
 const serviceCard = (s, i) => `<article class="service-card" data-cat="${s.category}" data-id="${s.id}" data-reveal style="--i:${i % 3}">
@@ -324,6 +358,7 @@ const serviceCard = (s, i) => `<article class="service-card" data-cat="${s.categ
   <p class="sc-cat">${e(catLabel(s.category))}</p>
   <h3><a href="service-${s.id}.html">${e(s.title)}</a></h3>
   <p class="sc-text">${e(s.summary)}</p>
+  ${s.programs ? `<ul class="sc-tags" aria-label="Programs">${s.programs.map(p => `<li>${p.short}</li>`).join("")}</ul>` : ""}
   <div class="sc-foot">
     <button class="add-btn" type="button" data-add="${s.id}" aria-pressed="false"><span class="add-ic">${ic("plus", "i-plus")}${ic("check", "i-check")}</span><span class="add-lbl">Add to my plan</span></button>
     <a class="sc-more" href="service-${s.id}.html" aria-label="Details: ${e(s.title)}">Details ${ic("arrow-up-right")}</a>
@@ -348,6 +383,13 @@ const servicesSection = `<section class="section band" id="services">
     </div>
     <div class="service-grid">
       ${C.services.map(serviceCard).join("\n      ")}
+      <a class="plan-tile" href="#plan" data-reveal style="--i:2">
+        <span class="tile-icon">${ic("sparkles")}</span>
+        <p class="eyebrow">Not sure where to start?</p>
+        <h3>Build a plan around your workflow.</h3>
+        <p>Pick one service or several. I’ll shape the scope around your practice, with no automatic quotes.</p>
+        <span class="plan-tile-go">Build my plan ${ic("arrow-up-right")}</span>
+      </a>
     </div>
     <p class="section-note" data-reveal>${ic("sparkles")} Only the support you need. Clearly defined responsibilities. Direct communication with me.</p>
   </div>
@@ -369,7 +411,7 @@ const cycleSvg = (() => {
   </div>`;
 })();
 
-const careServices = C.services.filter(s => s.category === "care");
+const careService = C.services.find(s => s.programs);
 const careSection = `<section class="section" id="care">
   <div class="wrap care-grid">
     <div>
@@ -377,7 +419,7 @@ const careSection = `<section class="section" id="care">
       <h2 data-reveal>Your patients, followed up <span class="accent">every single month.</span></h2>
       <p class="lead" data-reveal>Chronic care, remote monitoring and behavioral health programs only work when the follow-ups actually happen. I keep the monthly rhythm going, documented and escalated exactly the way your clinical team wants.</p>
       <div class="care-list">
-        ${careServices.map((s, i) => `<a class="care-item" href="service-${s.id}.html" data-reveal style="--i:${i}"><span class="tile-icon">${ic(s.icon)}</span><span><b>${e(s.title)}</b><small>${e(s.includes.slice(0, 3).join(" · "))}</small></span>${ic("arrow-up-right", "care-go")}</a>`).join("\n        ")}
+        ${careService.programs.map((p, i) => `<a class="care-item" href="service-${careService.id}.html#${p.id}" data-reveal style="--i:${i}"><span class="tile-icon">${ic(p.icon)}</span><span><b>${e(p.title)}</b><small>${e(p.includes.slice(0, 3).join(" · "))}</small></span>${ic("arrow-up-right", "care-go")}</a>`).join("\n        ")}
       </div>
       <p class="fineprint" data-reveal>${ic("info")} Steps follow your clinical protocols. Clinical decisions always stay with your providers.</p>
     </div>
@@ -710,6 +752,14 @@ function servicePage(s, idx) {
     </div>
   </div>
 </section>
+${s.programs ? `<section class="section band">
+  <div class="wrap">
+    <div class="section-head center"><p class="eyebrow" data-reveal>Three programs, one monthly rhythm</p><h2 data-reveal>Every program, <span class="accent">covered.</span></h2></div>
+    <div class="program-grid">
+      ${s.programs.map((p, i) => `<article class="program-card" id="${p.id}" data-reveal style="--i:${i}"><div class="promise-top"><span class="tile-icon">${ic(p.icon)}</span><span class="program-tag">${p.short}</span></div><h3>${e(p.title)}</h3><p>${e(p.text)}</p><ul class="check-list">${p.includes.map(x => `<li>${ic("check")} ${e(x)}</li>`).join("")}</ul></article>`).join("\n      ")}
+    </div>
+  </div>
+</section>` : ""}
 <section class="section">
   <div class="wrap">
     <div class="detail-grid">
@@ -769,7 +819,7 @@ const privacyBody = `<section class="page-hero slim">
 const pages = new Map();
 pages.set("index.html", page({
   title: `${C.site.name} | Virtual Medical Assistant & RCM Support`,
-  description: `${C.site.name}: freelance medical documentation, CCM/RPM/BHI coordination, prior authorization, medical billing and virtual medical assistance for U.S. healthcare practices.`,
+  description: `${C.site.name}: freelance medical documentation, care management (CCM/RPM/BHI), medical billing and coding, prior authorization and virtual medical assistance for U.S. healthcare practices.`,
   home: true,
   path: "index.html",
   body: homeBody,

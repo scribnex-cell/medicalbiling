@@ -3,6 +3,25 @@
   "buildCommand": "node tools/build.mjs",
   "outputDirectory": "site",
   "functions": {
-    "api/inquiries.js": { "maxDuration": 30 }
-  }
+    "api/inquiries.js": {
+      "maxDuration": 30
+    }
+  },
+  "redirects": [
+    {
+      "source": "/service-chronic-care-management.html",
+      "destination": "/service-care-management.html#ccm",
+      "permanent": true
+    },
+    {
+      "source": "/service-remote-patient-monitoring.html",
+      "destination": "/service-care-management.html#rpm",
+      "permanent": true
+    },
+    {
+      "source": "/service-behavioral-health-integration.html",
+      "destination": "/service-care-management.html#bhi",
+      "permanent": true
+    }
+  ]
 }

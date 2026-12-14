@@ -26,9 +26,23 @@
   const isLight = () => root.dataset.theme === "light";
   function syncThemeLabel() { themeBtn?.setAttribute("aria-label", isLight() ? "Switch to dark mode" : "Switch to light mode"); }
   themeBtn?.addEventListener("click", () => {
-    root.dataset.theme = isLight() ? "dark" : "light";
-    try { localStorage.setItem("ma-theme", root.dataset.theme); } catch {}
-    syncThemeLabel();
+    const apply = () => {
+      root.dataset.theme = isLight() ? "dark" : "light";
+      try { localStorage.setItem("ma-theme", root.dataset.theme); } catch {}
+      syncThemeLabel();
+    };
+    if (reduced || !document.startViewTransition) { apply(); return; }
+    // The new theme grows in a circle from the toggle button.
+    const r = themeBtn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add("theme-vt");
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: "cubic-bezier(.22, 1, .36, 1)", pseudoElement: "::view-transition-new(root)" },
+    )).catch(() => {});
+    vt.finished.finally(() => root.classList.remove("theme-vt"));
   });
   syncThemeLabel();
 
@@ -93,6 +107,12 @@
       for (const en of entries) {
         if (!en.isIntersecting) continue;
         en.target.classList.add("is-in");
+        // Once revealed, drop the finished animation so the element holds no leftover translate.
+        en.target.addEventListener("animationend", function done(ev) {
+          if (ev.target !== this || !ev.animationName.startsWith("rv")) return;
+          this.classList.add("rv-done");
+          this.removeEventListener("animationend", done);
+        });
         $$("[data-count]", en.target).forEach(countUp);
         if (en.target.matches("[data-count]")) countUp(en.target);
         io.unobserve(en.target);
@@ -102,13 +122,51 @@
   } else revealEls.forEach(el => el.classList.add("is-in"));
 
   /* ---------- Spotlight on cards ---------- */
+  const finePointer = matchMedia("(hover: hover) and (pointer: fine)").matches;
   if (matchMedia("(hover: hover)").matches) {
     document.addEventListener("pointermove", e => {
-      const card = e.target.closest?.(".service-card, .promise, .cred, .contact-card");
+      const card = e.target.closest?.(".service-card, .promise, .cred, .contact-card, .program-card, .plan-tile, .pillar");
       if (!card) return;
       const r = card.getBoundingClientRect();
       card.style.setProperty("--mx", `${e.clientX - r.left}px`);
       card.style.setProperty("--my", `${e.clientY - r.top}px`);
+    }, { passive: true });
+  }
+
+  /* ---------- Profile card tilt ---------- */
+  const profile = $(".profile-card");
+  if (profile && finePointer && !reduced) {
+    const wide = matchMedia("(min-width: 1021px)");
+    profile.addEventListener("pointermove", e => {
+      if (!wide.matches) return;
+      const r = profile.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+      profile.classList.add("is-tilting");
+      profile.style.setProperty("--rx", `${(px * 6).toFixed(2)}deg`);
+      profile.style.setProperty("--ry", `${(-py * 6).toFixed(2)}deg`);
+    }, { passive: true });
+    profile.addEventListener("pointerleave", () => {
+      profile.classList.remove("is-tilting");
+      profile.style.setProperty("--rx", "0deg");
+      profile.style.setProperty("--ry", "0deg");
+    });
+  }
+
+  /* ---------- Button ripple ---------- */
+  if (!reduced) {
+    document.addEventListener("pointerdown", e => {
+      const btn = e.target.closest?.(".btn");
+      if (!btn || btn.disabled) return;
+      const r = btn.getBoundingClientRect();
+      const dot = document.createElement("span");
+      dot.className = "ripple";
+      dot.setAttribute("aria-hidden", "true");
+      dot.style.left = `${e.clientX - r.left}px`;
+      dot.style.top = `${e.clientY - r.top}px`;
+      dot.style.setProperty("--rs", (Math.max(r.width, r.height) * 2.4 / 12).toFixed(1));
+      btn.append(dot);
+      dot.addEventListener("animationend", () => dot.remove());
+      setTimeout(() => dot.remove(), 1200);
     }, { passive: true });
   }
 
@@ -173,7 +231,13 @@
 
   /* ---------- Plan state (shared across pages) ---------- */
   const SERVICE_KEY = "ma-plan-services";
-  const plan = new Set(store.get(SERVICE_KEY, []));
+  // Saved plans can hold ids from older versions of the site: the three care programs
+  // became one service, and anything no longer offered is dropped.
+  const RENAMED = { "chronic-care-management": "care-management", "remote-patient-monitoring": "care-management", "behavioral-health-integration": "care-management" };
+  const known = new Set((document.body.dataset.services || "").split(",").filter(Boolean));
+  const saved = store.get(SERVICE_KEY, []);
+  const plan = new Set((Array.isArray(saved) ? saved : []).map(id => RENAMED[id] || id).filter(id => !known.size || known.has(id)));
+  store.set(SERVICE_KEY, [...plan]);
   const planner = $("#planner");
   const serviceNames = new Map();
   $$('input[name="service"]', planner || document).forEach(i => serviceNames.set(i.value, i.closest(".choice").querySelector("b").textContent));

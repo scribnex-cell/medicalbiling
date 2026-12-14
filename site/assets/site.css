@@ -332,6 +332,7 @@ h2 .accent { display: inline-block; }
 .about-copy h2 .accent { display: block; }
 .about-copy .lead { margin-bottom: 18px; color: var(--text-2); }
 .about-copy > p:not(.lead):not(.eyebrow) { color: var(--muted); max-width: 64ch; }
+.about-copy > p:not(.lead):not(.eyebrow) + p { margin-top: 14px; }
 .pillars { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 36px 0 28px; }
 .pillar { display: flex; gap: 16px; align-items: center; padding: 18px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--surface); transition: border-color .3s, transform .4s var(--ease); }
 .pillar:hover { border-color: var(--accent-line); transform: translateY(-3px); }
@@ -740,14 +741,29 @@ h2 .accent { display: inline-block; }
 .bound { width: min(var(--wrap), 100% - 48px); margin-inline: auto; }
 
 /* ---------- Motion ---------- */
-html.js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform .9s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
-html.js [data-reveal].is-in { opacity: 1; transform: none; }
+/* Reveal on scroll. It animates the separate translate / scale / filter properties once, so each
+   element keeps its own transform and transition for hover effects. */
+html.js [data-reveal]:not(.is-in) { opacity: 0; }
+html.js [data-reveal].is-in { animation: rvUp .9s var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms); }
+html.js :is(.service-card, .promise, .cred, .contact-card, .detail-card, .program-card, .plan-tile, .pillar, .care-item, .faq, .stat, .journey)[data-reveal].is-in { animation-name: rvRise; }
+html.js h2[data-reveal].is-in { animation-name: rvBlur; }
+html.js .service-card[data-reveal].is-in.is-shown { animation: fadeUp .5s var(--ease) both; }
+@media (min-width: 1021px) {
+  html.js .profile-card[data-reveal].is-in { animation-name: rvLeft; }
+  html.js :is(.dash, .cycle)[data-reveal].is-in { animation-name: rvRight; }
+}
+html.js [data-reveal].is-in.rv-done:not(.is-shown) { animation: none; } /* site.js adds rv-done when the reveal ends */
+@keyframes rvUp { from { opacity: 0; translate: 0 28px; } to { opacity: 1; translate: none; } }
+@keyframes rvRise { from { opacity: 0; translate: 0 36px; scale: .96; } to { opacity: 1; translate: none; scale: none; } }
+@keyframes rvBlur { from { opacity: 0; translate: 0 18px; filter: blur(10px); } to { opacity: 1; translate: none; filter: none; } }
+@keyframes rvLeft { from { opacity: 0; translate: -48px 0; } to { opacity: 1; translate: none; } }
+@keyframes rvRight { from { opacity: 0; translate: 48px 0; } to { opacity: 1; translate: none; } }
 .hero-in { animation: heroIn 1s var(--ease) both; animation-delay: calc(var(--d, 0) * 90ms + 120ms); }
 @keyframes heroIn { from { opacity: 0; transform: translateY(26px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes photoIn { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
 @keyframes floatIn { from { opacity: 0; transform: translateY(20px) scale(.95); } to { opacity: 1; transform: none; } }
 @keyframes bob { from { translate: 0 -6px; } to { translate: 0 6px; } }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: none; } }
 @keyframes stepIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes stepBack { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
@@ -758,6 +774,166 @@ html.js [data-reveal].is-in { opacity: 1; transform: none; }
 @keyframes sheen { to { background-position: -200% 0; } }
 @keyframes drift { from { transform: translate(0, 0); } to { transform: translate(-40px, 30px); } }
 @keyframes trayIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+/* ---------- About: heartbeat line, pillars, practice journey ---------- */
+:root { --shine: oklch(96% .05 190); --pop: cubic-bezier(.34, 1.56, .64, 1); }
+[data-theme="light"] { --shine: oklch(72% .12 192); }
+
+/* The heartbeat line runs behind the monogram badge; its beats sit either side of it. */
+.profile-visual .monogram-art { z-index: 1; }
+.profile-visual .status-pill { z-index: 2; }
+.ecg { position: absolute; left: 0; top: 50%; width: 100%; height: 76px; translate: 0 -50%; overflow: visible; pointer-events: none; }
+.ecg path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ecg-base { stroke: var(--accent-line); }
+.ecg-pulse { stroke: var(--accent); stroke-dasharray: 16 84; stroke-dashoffset: 100; filter: drop-shadow(0 0 5px var(--glow)); animation: ecg 3.6s linear infinite; }
+
+.pillar { position: relative; overflow: hidden; --mx: 50%; --my: 50%; background: radial-gradient(260px circle at var(--mx) var(--my), var(--accent-soft), transparent 60%), var(--surface); }
+.pillar::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); transform: scaleY(0); transition: transform .45s var(--ease); }
+.pillar:hover::before { transform: scaleY(1); }
+.pillar > div { flex: 1; min-width: 0; }
+.pillar-num { align-self: flex-start; font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted); opacity: .55; transition: color .3s, opacity .3s; }
+.pillar:hover .pillar-num { color: var(--accent-text); opacity: 1; }
+html.js .pillar[data-reveal] .tile-icon { scale: .55; opacity: 0; transition: scale .7s var(--pop) calc(.3s + var(--i, 0) * 90ms), opacity .5s ease calc(.3s + var(--i, 0) * 90ms), transform .45s var(--ease), background-color .3s, color .3s; }
+html.js .pillar[data-reveal].is-in .tile-icon { scale: 1; opacity: 1; }
+.tile-icon .ic:has(use[href="#i-heart-pulse"]) { animation: heartbeat 2.8s ease-in-out infinite; }
+
+.journey { position: relative; margin-top: clamp(56px, 7vw, 96px); padding: clamp(26px, 4vw, 48px); border-radius: var(--r-lg); border: 1px solid var(--line); background: radial-gradient(70% 90% at 0% 0%, var(--accent-soft), transparent 60%), var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
+.journey-head { max-width: 660px; margin-bottom: 44px; }
+.journey-head .eyebrow { margin-bottom: 14px; }
+.journey-head h3 { font-size: clamp(1.55rem, 1.1rem + 1.5vw, 2.2rem); margin-bottom: 12px; }
+.journey-head p { color: var(--muted); }
+.journey-flow { --jg: 16px; position: relative; }
+/* The rail runs from the centre of the first icon to the centre of the last one. */
+.journey-rail { position: absolute; top: 31px; left: calc((100% - 5 * var(--jg)) / 12); right: calc((100% - 5 * var(--jg)) / 12); height: 2px; border-radius: 2px; background: var(--line); }
+.journey-rail::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent-line), var(--accent), var(--accent-line)); transform-origin: left; transform: scaleX(0); transition: transform 1.6s var(--ease) .2s; }
+.journey.is-in .journey-rail::before, html:not(.js) .journey-rail::before { transform: scaleX(1); }
+.j-pulse { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent-hi); box-shadow: 0 0 0 4px var(--accent-soft), 0 0 16px 3px var(--glow); opacity: 0; }
+.journey.is-in .j-pulse { animation: jTravel 7s linear 1.4s infinite; }
+.journey-track { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--jg); }
+.journey-track a { display: grid; justify-items: center; align-content: start; gap: 6px; height: 100%; padding: 0 4px 6px; text-align: center; border-radius: 14px; }
+.j-icon { position: relative; width: 62px; height: 62px; display: grid; place-items: center; margin-bottom: 10px; border-radius: 50%; background: var(--surface); border: 1px solid var(--accent-line); color: var(--accent-text); box-shadow: 0 0 0 6px var(--surface); transition: transform .45s var(--ease), background-color .3s, color .3s, box-shadow .3s; }
+.j-icon .ic { width: 24px; height: 24px; }
+.j-icon i { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); }
+.j-icon::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; pointer-events: none; }
+/* Each icon pings as the travelling pulse reaches it (7s loop, 1.148s between icons). */
+.journey.is-in .j-icon::after { animation: jPing 7s ease-out infinite; animation-delay: calc(1.4s + var(--i) * 1.148s); }
+.journey-track b { font-size: 15px; font-weight: 700; line-height: 1.3; transition: color .25s; }
+.journey-track small { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.journey-track a:hover .j-icon, .journey-track a:focus-visible .j-icon { transform: translateY(-5px); background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 6px var(--surface), 0 14px 30px -12px var(--glow); }
+.journey-track a:hover b { color: var(--accent-text); }
+html.js .journey-track li { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease), transform .7s var(--ease); transition-delay: calc(.3s + var(--i) * .12s); }
+.journey.is-in .journey-track li { opacity: 1; transform: none; }
+.journey-lane { display: flex; align-items: center; gap: 16px; margin-top: 36px; padding: 14px 20px; border-radius: var(--r-card); border: 1px dashed var(--accent-line); background: var(--accent-soft); }
+.journey-lane .tile-icon { width: 42px; height: 42px; }
+.journey-lane p { flex: 1; font-size: 14.5px; color: var(--text-2); }
+.journey-lane p b { color: var(--text); }
+.journey-lane a { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+.journey-lane a .ic { transition: transform .3s var(--ease); }
+.journey-lane a:hover .ic { transform: translateX(4px); }
+
+/* ---------- Services: program tags, plan tile ---------- */
+.sc-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sc-tags li { padding: 4px 11px; border-radius: 999px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-text); font-size: 11.5px; font-weight: 800; letter-spacing: .1em; }
+.plan-tile { --mx: 50%; --my: 0%; position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 28px; border-radius: var(--r-card); border: 1px dashed var(--accent-line); background: radial-gradient(420px circle at var(--mx) var(--my), var(--accent-soft), transparent 45%), linear-gradient(150deg, var(--accent-soft), transparent 70%), var(--surface); transition: border-color .3s, transform .45s var(--ease), box-shadow .45s var(--ease); }
+.plan-tile:hover { transform: translateY(-5px); border-style: solid; border-color: var(--accent); box-shadow: var(--shadow); }
+.plan-tile .tile-icon { margin-bottom: 10px; }
+.plan-tile .tile-icon .ic { animation: twinkle 3.2s ease-in-out infinite; }
+.plan-tile:hover .tile-icon { transform: rotate(-6deg) scale(1.06); background: var(--accent); color: var(--accent-ink); }
+.plan-tile .eyebrow { margin: 0; }
+.plan-tile h3 { font-size: 19px; line-height: 1.3; }
+.plan-tile > p:not(.eyebrow) { flex: 1; font-size: 14.5px; line-height: 1.7; color: var(--muted); }
+.plan-tile-go { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14.5px; font-weight: 700; color: var(--accent-text); }
+.plan-tile-go .ic { transition: transform .35s var(--ease); }
+.plan-tile:hover .plan-tile-go .ic { transform: translate(3px, -3px); }
+
+/* ---------- Service page: care programs ---------- */
+.program-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.program-card { --mx: 50%; --my: 0%; position: relative; padding: 30px; border-radius: var(--r-card); border: 1px solid var(--line); background: radial-gradient(380px circle at var(--mx) var(--my), var(--accent-soft), transparent 45%), var(--surface); transition: border-color .3s, transform .45s var(--ease), box-shadow .45s var(--ease); }
+.program-card:hover { transform: translateY(-5px); border-color: var(--accent-line); box-shadow: var(--shadow); }
+.program-card:hover .tile-icon { transform: rotate(-6deg) scale(1.06); background: var(--accent); color: var(--accent-ink); }
+.program-card h3 { font-size: 20px; margin-bottom: 10px; }
+.program-card > p { font-size: 14.5px; color: var(--muted); margin-bottom: 22px; }
+.program-tag { padding: 5px 12px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+.program-card:target { border-color: var(--accent); animation: targetGlow 1.8s var(--ease) .6s 2; }
+
+/* ---------- Extra motion, site-wide ---------- */
+/* Cards: a border glow that follows the cursor (the spotlight script sets --mx / --my). */
+.service-card::after, .promise::after, .cred::after, .program-card::after, .contact-card::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(220px circle at var(--mx) var(--my), var(--accent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+  opacity: 0; transition: opacity .35s;
+}
+.service-card:hover::after, .promise:hover::after, .cred:hover::after, .program-card:hover::after, .contact-card:hover::after { opacity: 1; }
+
+/* Eyebrow dash draws in; heading accents get one shine as they arrive. */
+html.js .eyebrow[data-reveal]::before { width: 0; transition: width .8s var(--ease); }
+html.js .eyebrow[data-reveal].is-in::before { width: 18px; transition-delay: .35s; }
+html.js h2[data-reveal] .accent { background: linear-gradient(100deg, var(--accent-text) 0 38%, var(--shine) 50%, var(--accent-text) 62% 100%) 100% 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+html.js h2[data-reveal].is-in .accent { animation: accentShine 1.8s var(--ease) .55s both; }
+
+/* Profile card tilts slightly toward the cursor (site.js sets --rx / --ry). */
+.profile-card { transform: perspective(1100px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); transition: transform .6s var(--ease), box-shadow .4s; }
+.profile-card.is-tilting { transition: transform .12s linear, box-shadow .4s; }
+
+/* Click ripple on buttons (site.js adds the span). */
+.ripple { position: absolute; z-index: -1; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: currentColor; opacity: .28; pointer-events: none; transform: scale(0); animation: ripple .65s var(--ease) forwards; }
+
+/* Theme switch: the new theme grows in a circle from the toggle (site.js). Page-to-page: a short cross-fade. */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
+html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+@keyframes ecg { to { stroke-dashoffset: 0; } }
+@keyframes heartbeat { 0%, 45%, 100% { scale: 1; } 10% { scale: 1.18; } 20% { scale: .95; } 30% { scale: 1.1; } }
+@keyframes jTravel { 0% { left: 0; opacity: 0; } 4% { opacity: 1; } 82% { left: 100%; opacity: 1; } 88%, 100% { left: 100%; opacity: 0; } }
+@keyframes jTravelY { 0% { top: 0; opacity: 0; } 4% { opacity: 1; } 82% { top: 100%; opacity: 1; } 88%, 100% { top: 100%; opacity: 0; } }
+@keyframes jPing { 0% { opacity: .9; transform: scale(1); } 14%, 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes twinkle { 0%, 100% { rotate: 0deg; scale: 1; } 50% { rotate: 14deg; scale: 1.14; } }
+@keyframes targetGlow { 50% { box-shadow: 0 0 0 6px var(--accent-soft), var(--shadow); } }
+@keyframes accentShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes ripple { to { transform: scale(var(--rs, 30)); opacity: 0; } }
+
+@media (max-width: 1180px) {
+  .plan-tile { grid-column: 1 / -1; }
+}
+@media (max-width: 1020px) {
+  .journey-track { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 34px; }
+  .journey-rail { display: none; }
+  .program-grid { grid-template-columns: minmax(0, 1fr); }
+  .profile-card { transform: none; }
+}
+@media (max-width: 720px) {
+  .journey-head { margin-bottom: 30px; }
+  .journey-track { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
+  .journey-track a { grid-template-columns: auto minmax(0, 1fr); justify-items: start; column-gap: 16px; row-gap: 2px; padding: 0; text-align: left; }
+  .j-icon { grid-row: span 2; width: 52px; height: 52px; margin: 0; box-shadow: 0 0 0 5px var(--surface); }
+  .j-icon .ic { width: 21px; height: 21px; }
+  .journey-track b { align-self: end; }
+  .journey-track small { align-self: start; }
+  .journey-track a:hover .j-icon, .journey-track a:focus-visible .j-icon { transform: none; }
+  .journey-rail { display: block; top: 26px; bottom: 26px; left: 25px; right: auto; width: 2px; height: auto; }
+  .journey-rail::before { background: linear-gradient(180deg, var(--accent-line), var(--accent), var(--accent-line)); transform-origin: top; transform: scaleY(0); }
+  .journey.is-in .journey-rail::before { transform: scaleY(1); }
+  .j-pulse { top: 0; left: -4px; margin: -5px 0 0; }
+  .journey.is-in .j-pulse { animation-name: jTravelY; }
+  .journey-lane { flex-wrap: wrap; padding: 16px; }
+  .journey-lane p { flex-basis: calc(100% - 58px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js [data-reveal]:not(.is-in), html.js [data-reveal].is-in { opacity: 1; animation: none; }
+  html.js .pillar[data-reveal] .tile-icon, html.js .journey-track li { opacity: 1; scale: 1; transform: none; }
+  html.js .eyebrow[data-reveal]::before { width: 18px; }
+  .ecg-pulse, .j-pulse, .j-icon::after { animation: none !important; opacity: 0; }
+  .profile-card { transform: none; }
+  .ripple { display: none; }
+}
+@media (forced-colors: active) {
+  html.js h2[data-reveal] .accent { background: none; -webkit-text-fill-color: currentColor; }
+}
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1180px) {
