@@ -883,6 +883,8 @@ html.js h2[data-reveal].is-in .accent { animation: accentShine 1.8s var(--ease) 
 /* Theme switch: the new theme grows in a circle from the toggle (site.js). Page-to-page: a short cross-fade. */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; }
 html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* During the wipe the new theme must be fully painted, not still fading colours in. */
+html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
 }
@@ -910,11 +912,11 @@ html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(roo
   .journey-head { margin-bottom: 30px; }
   .journey-track { grid-template-columns: minmax(0, 1fr); row-gap: 22px; }
   .journey-track a { grid-template-columns: auto minmax(0, 1fr); justify-items: start; column-gap: 16px; row-gap: 2px; padding: 0; text-align: left; }
-  .j-icon { grid-row: span 2; width: 52px; height: 52px; margin: 0; box-shadow: 0 0 0 5px var(--surface); }
+  .j-icon { grid-row: span 2; width: 52px; height: 52px; margin: 0; box-shadow: none; }
   .j-icon .ic { width: 21px; height: 21px; }
   .journey-track b { align-self: end; }
   .journey-track small { align-self: start; }
-  .journey-track a:hover .j-icon, .journey-track a:focus-visible .j-icon { transform: none; }
+  .journey-track a:hover .j-icon, .journey-track a:focus-visible .j-icon { transform: none; box-shadow: none; }
   .journey-rail { display: block; top: 26px; bottom: 26px; left: 25px; right: auto; width: 2px; height: auto; }
   .journey-rail::before { background: linear-gradient(180deg, var(--accent-line), var(--accent), var(--accent-line)); transform-origin: top; transform: scaleY(0); }
   .journey.is-in .journey-rail::before { transform: scaleY(1); }
