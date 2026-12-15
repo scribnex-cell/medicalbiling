@@ -168,6 +168,7 @@ h2 .accent { display: inline-block; }
 .main-nav a:not(.btn):hover::after, .main-nav a.is-active::after { transform: scaleX(1); }
 .nav-mobile-cta { display: none !important; }
 .nav-tools { display: flex; align-items: center; gap: 14px; }
+.nav-tools .btn { flex: none; }
 .theme-toggle .i-moon { display: none; }
 [data-theme="light"] .theme-toggle .i-sun { display: none; }
 [data-theme="light"] .theme-toggle .i-moon { display: block; }
@@ -938,12 +939,25 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
 }
 
 /* ---------- Responsive ---------- */
+/* Header: room for the "Build Your Plan" button. Contact shrinks to its mail icon,
+   and on small laptops the spacing tightens, so the nav links stay on one line. */
+@media (max-width: 1279px) {
+  .nav-cta { padding: 9px; }
+  .nav-cta span { display: none; }
+}
 @media (max-width: 1180px) {
   .main-nav { gap: 24px; }
   .service-grid, .promise-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cred-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .planner { grid-template-columns: minmax(0, 1fr) 320px; }
   .fc-2 { right: 3%; }
+}
+@media (max-width: 1100px) {
+  .nav-row { gap: 18px; }
+  .main-nav { gap: 18px; }
+  .main-nav a:not(.btn) { white-space: nowrap; }
+  .nav-tools { gap: 10px; }
+  .nav-book .ic { display: none; }
 }
 @media (max-width: 1020px) {
   :root { --header-h: 68px; }
@@ -994,7 +1008,7 @@ html.theme-vt *, html.theme-vt *::before, html.theme-vt *::after { transition: n
   .wrap, .bound { width: min(var(--wrap), 100% - 36px); }
   .nav-row { gap: 12px; }
   .nav-tools { gap: 6px; }
-  .nav-cta { display: none; }
+  .nav-cta, .nav-book { display: none; }
   .brand { gap: 10px; min-width: 0; }
   .brand-mark { width: 36px; height: 26px; }
   .brand-text b { font-size: 15.5px; }

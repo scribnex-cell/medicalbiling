@@ -143,7 +143,8 @@ function header(home) {
     </nav>
     <div class="nav-tools">
       <button class="icon-btn theme-toggle" type="button" aria-label="Switch to light mode">${ic("sun", "i-sun")}${ic("moon", "i-moon")}</button>
-      <a class="btn btn-sm nav-cta" href="${p}#contact">Contact ${ic("mail")}</a>
+      <a class="btn btn-sm btn-ghost nav-cta" href="${p}#contact" aria-label="Contact"><span>Contact</span> ${ic("mail")}</a>
+      <a class="btn btn-sm nav-book" href="${p}#plan">Build Your Plan ${ic("arrow-up-right")}</a>
       <button class="icon-btn menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Open menu">${ic("menu", "i-menu")}${ic("x", "i-close")}</button>
     </div>
   </div>
